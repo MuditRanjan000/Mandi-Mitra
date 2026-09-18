@@ -1,0 +1,74 @@
+{
+  "Comment": "Mandi Mitra V2 Pipeline",
+  "StartAt": "ProcessFarmersMap",
+  "States": {
+    "ProcessFarmersMap": {
+      "Type": "Map",
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "MarketDataTool",
+        "States": {
+          "MarketDataTool": {
+            "Type": "Task",
+            "Resource": "${MarketDataToolFunctionArn}",
+            "Next": "NetValueCalculator"
+          },
+          "NetValueCalculator": {
+            "Type": "Task",
+            "Resource": "${NetValueCalculatorFunctionArn}",
+            "Next": "TrendSignalTool"
+          },
+          "TrendSignalTool": {
+            "Type": "Task",
+            "Resource": "${TrendSignalToolFunctionArn}",
+            "Next": "SufficiencyGate"
+          },
+          "SufficiencyGate": {
+            "Type": "Task",
+            "Resource": "${SufficiencyGateFunctionArn}",
+            "Next": "IsSufficient"
+          },
+          "IsSufficient": {
+            "Type": "Choice",
+            "Choices": [
+              {
+                "Variable": "$.is_sufficient",
+                "BooleanEquals": true,
+                "Next": "TimingDispatchAgent"
+              }
+            ],
+            "Default": "EndProcessor"
+          },
+          "TimingDispatchAgent": {
+            "Type": "Task",
+            "Resource": "${TimingDispatchAgentFunctionArn}",
+            "Next": "ShouldContact"
+          },
+          "ShouldContact": {
+            "Type": "Choice",
+            "Choices": [
+              {
+                "Variable": "$.should_contact",
+                "BooleanEquals": true,
+                "Next": "VoiceGenerator"
+              }
+            ],
+            "Default": "EndProcessor"
+          },
+          "VoiceGenerator": {
+            "Type": "Task",
+            "Resource": "${VoiceGeneratorFunctionArn}",
+            "Next": "EndProcessor"
+          },
+          "EndProcessor": {
+            "Type": "Pass",
+            "End": true
+          }
+        }
+      },
+      "End": true
+    }
+  }
+}

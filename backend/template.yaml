@@ -1,0 +1,167 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Mandi Mitra V2 - Hackathon Stage 1 Infrastructure
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 256
+    Runtime: python3.11
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        LOG_LEVEL: INFO
+
+Resources:
+  # DynamoDB Tables
+  FarmerProfilesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: FarmerProfiles
+      AttributeDefinitions:
+        - AttributeName: farmer_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: farmer_id
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+
+  MandiPriceCacheTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: MandiPriceCache
+      AttributeDefinitions:
+        - AttributeName: mandi_id#crop
+          AttributeType: S
+        - AttributeName: price_date
+          AttributeType: S
+      KeySchema:
+        - AttributeName: mandi_id#crop
+          KeyType: HASH
+        - AttributeName: price_date
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST
+
+  RecommendationLogTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: RecommendationLog
+      AttributeDefinitions:
+        - AttributeName: farmer_id
+          AttributeType: S
+        - AttributeName: run_date
+          AttributeType: S
+      KeySchema:
+        - AttributeName: farmer_id
+          KeyType: HASH
+        - AttributeName: run_date
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST
+
+  # S3 Bucket for Audio
+  AudioBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      # S3 bucket names must be globally unique
+      BucketName: !Sub mandi-mitra-audio-${AWS::AccountId}-${AWS::Region}
+
+  # Lambda Functions
+  MarketDataToolFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/market-data-tool/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MandiPriceCacheTable
+
+  NetValueCalculatorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/net-value-calculator/
+      Handler: app.lambda_handler
+      # No specific external permissions
+
+  TrendSignalToolFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/trend-signal-tool/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref MandiPriceCacheTable
+
+  SufficiencyGateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/sufficiency-gate/
+      Handler: app.lambda_handler
+
+  TimingDispatchAgentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/timing-dispatch-agent/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RecommendationLogTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: "*"
+
+  VoiceGeneratorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/voice-generator/
+      Handler: app.lambda_handler
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref AudioBucket
+        - Statement:
+            - Effect: Allow
+              Action:
+                - polly:SynthesizeSpeech
+              Resource: "*"
+
+  # Step Functions State Machine
+  PipelineStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      DefinitionUri: statemachine/pipeline.asl.json
+      DefinitionSubstitutions:
+        MarketDataToolFunctionArn: !GetAtt MarketDataToolFunction.Arn
+        NetValueCalculatorFunctionArn: !GetAtt NetValueCalculatorFunction.Arn
+        TrendSignalToolFunctionArn: !GetAtt TrendSignalToolFunction.Arn
+        SufficiencyGateFunctionArn: !GetAtt SufficiencyGateFunction.Arn
+        TimingDispatchAgentFunctionArn: !GetAtt TimingDispatchAgentFunction.Arn
+        VoiceGeneratorFunctionArn: !GetAtt VoiceGeneratorFunction.Arn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref MarketDataToolFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref NetValueCalculatorFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref TrendSignalToolFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SufficiencyGateFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref TimingDispatchAgentFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref VoiceGeneratorFunction
+      Events:
+        DailySchedule:
+          Type: Schedule
+          Properties:
+            Schedule: "rate(1 day)"
+            Name: MandiMitraDailyRun
+            Description: "Triggers the pipeline daily"
+            Enabled: False # Disabled by default for safety
+
+Outputs:
+  PipelineStateMachineArn:
+    Description: "ARN of the Pipeline State Machine"
+    Value: !Ref PipelineStateMachine
