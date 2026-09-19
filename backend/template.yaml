@@ -3,6 +3,12 @@ Transform: AWS::Serverless-2016-10-31
 Description: >
   Mandi Mitra V2 - Hackathon Stage 1 Infrastructure
 
+Parameters:
+  AgmarknetApiKey:
+    Type: String
+    Description: API Key for data.gov.in (Agmarknet)
+    NoEcho: true
+
 Globals:
   Function:
     Timeout: 30
@@ -33,12 +39,12 @@ Resources:
     Properties:
       TableName: MandiPriceCache
       AttributeDefinitions:
-        - AttributeName: mandi_id#crop
+        - AttributeName: market_key#crop
           AttributeType: S
         - AttributeName: price_date
           AttributeType: S
       KeySchema:
-        - AttributeName: mandi_id#crop
+        - AttributeName: market_key#crop
           KeyType: HASH
         - AttributeName: price_date
           KeyType: RANGE
@@ -60,72 +66,98 @@ Resources:
           KeyType: RANGE
       BillingMode: PAY_PER_REQUEST
 
-  # S3 Bucket for Audio
-  AudioBucket:
-    Type: AWS::S3::Bucket
-    Properties:
-      # S3 bucket names must be globally unique
-      BucketName: !Sub mandi-mitra-audio-${AWS::AccountId}-${AWS::Region}
+
 
   # Lambda Functions
+  GetActiveFarmersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions.get_active_farmers.app.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref FarmerProfilesTable
+
   MarketDataToolFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: functions/market-data-tool/
-      Handler: app.lambda_handler
+      CodeUri: .
+      Handler: functions.market_data_tool.app.lambda_handler
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref MandiPriceCacheTable
+      Environment:
+        Variables:
+          AGMARKNET_API_KEY: !Ref AgmarknetApiKey
 
   NetValueCalculatorFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: functions/net-value-calculator/
-      Handler: app.lambda_handler
+      CodeUri: .
+      Handler: functions.net_value_calculator.app.lambda_handler
       # No specific external permissions
 
   TrendSignalToolFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: functions/trend-signal-tool/
-      Handler: app.lambda_handler
+      CodeUri: .
+      Handler: functions.trend_signal_tool.app.lambda_handler
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref MandiPriceCacheTable
 
+  BuildEvidenceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions.build_evidence.app.lambda_handler
+
   SufficiencyGateFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: functions/sufficiency-gate/
-      Handler: app.lambda_handler
+      CodeUri: .
+      Handler: functions.sufficiency_gate.app.lambda_handler
 
   TimingDispatchAgentFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: functions/timing-dispatch-agent/
-      Handler: app.lambda_handler
+      CodeUri: .
+      Handler: functions.timing_dispatch_agent.app.lambda_handler
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref RecommendationLogTable
         - Statement:
             - Effect: Allow
               Action:
                 - bedrock:InvokeModel
-              Resource: "*"
-
-  VoiceGeneratorFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: functions/voice-generator/
-      Handler: app.lambda_handler
-      Policies:
-        - S3CrudPolicy:
-            BucketName: !Ref AudioBucket
-        - Statement:
+              Resource: 
+                - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-4-6'
+              Condition:
+                StringEquals:
+                  aws:RequestedRegion: !Ref AWS::Region
             - Effect: Allow
               Action:
-                - polly:SynthesizeSpeech
-              Resource: "*"
+                - bedrock:InvokeModel
+              Resource: 
+                - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/anthropic.claude-sonnet-4-6'
+              Condition:
+                StringEquals:
+                  aws:RequestedRegion: !Ref AWS::Region
+                  bedrock:InferenceProfileArn: !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-4-6'
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: 
+                - 'arn:aws:bedrock:::foundation-model/anthropic.claude-sonnet-4-6'
+              Condition:
+                StringEquals:
+                  bedrock:InferenceProfileArn: !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-4-6'
+  RecommendationLoggerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions.recommendation_logger.app.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RecommendationLogTable
 
   # Step Functions State Machine
   PipelineStateMachine:
@@ -133,13 +165,17 @@ Resources:
     Properties:
       DefinitionUri: statemachine/pipeline.asl.json
       DefinitionSubstitutions:
+        GetActiveFarmersFunctionArn: !GetAtt GetActiveFarmersFunction.Arn
         MarketDataToolFunctionArn: !GetAtt MarketDataToolFunction.Arn
         NetValueCalculatorFunctionArn: !GetAtt NetValueCalculatorFunction.Arn
         TrendSignalToolFunctionArn: !GetAtt TrendSignalToolFunction.Arn
+        BuildEvidenceFunctionArn: !GetAtt BuildEvidenceFunction.Arn
         SufficiencyGateFunctionArn: !GetAtt SufficiencyGateFunction.Arn
         TimingDispatchAgentFunctionArn: !GetAtt TimingDispatchAgentFunction.Arn
-        VoiceGeneratorFunctionArn: !GetAtt VoiceGeneratorFunction.Arn
+        RecommendationLoggerFunctionArn: !GetAtt RecommendationLoggerFunction.Arn
       Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref GetActiveFarmersFunction
         - LambdaInvokePolicy:
             FunctionName: !Ref MarketDataToolFunction
         - LambdaInvokePolicy:
@@ -147,19 +183,21 @@ Resources:
         - LambdaInvokePolicy:
             FunctionName: !Ref TrendSignalToolFunction
         - LambdaInvokePolicy:
+            FunctionName: !Ref BuildEvidenceFunction
+        - LambdaInvokePolicy:
             FunctionName: !Ref SufficiencyGateFunction
         - LambdaInvokePolicy:
             FunctionName: !Ref TimingDispatchAgentFunction
         - LambdaInvokePolicy:
-            FunctionName: !Ref VoiceGeneratorFunction
+            FunctionName: !Ref RecommendationLoggerFunction
       Events:
         DailySchedule:
           Type: Schedule
           Properties:
-            Schedule: "rate(1 day)"
+            Schedule: "cron(30 0 * * ? *)"
             Name: MandiMitraDailyRun
-            Description: "Triggers the pipeline daily"
-            Enabled: False # Disabled by default for safety
+            Description: "Triggers the pipeline daily at 06:00 IST"
+            Enabled: False
 
 Outputs:
   PipelineStateMachineArn:

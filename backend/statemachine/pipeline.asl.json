@@ -1,9 +1,20 @@
 {
-  "Comment": "Mandi Mitra V2 Pipeline",
-  "StartAt": "ProcessFarmersMap",
+  "Comment": "Mandi Mitra V2 Pipeline Orchestration",
+  "StartAt": "GetActiveFarmers",
   "States": {
+    "GetActiveFarmers": {
+      "Type": "Task",
+      "Resource": "${GetActiveFarmersFunctionArn}",
+      "Next": "ProcessFarmersMap"
+    },
     "ProcessFarmersMap": {
       "Type": "Map",
+      "ItemsPath": "$.active_farmers",
+      "ItemSelector": {
+        "farmer.$": "$$.Map.Item.Value",
+        "run_date.$": "$$.Execution.StartTime"
+      },
+      "MaxConcurrency": 2,
       "ItemProcessor": {
         "ProcessorConfig": {
           "Mode": "INLINE"
@@ -13,53 +24,111 @@
           "MarketDataTool": {
             "Type": "Task",
             "Resource": "${MarketDataToolFunctionArn}",
+            "Parameters": {
+              "farmer.$": "$.farmer",
+              "run_date.$": "$.run_date",
+              "state.$": "$.farmer.state",
+              "district.$": "$.farmer.district",
+              "commodity.$": "$.farmer.crop",
+              "market.$": "$.farmer.preferred_market"
+            },
+            "ResultPath": "$.market_data",
+            "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error_info", "Next": "LogItemFailure"}],
             "Next": "NetValueCalculator"
           },
           "NetValueCalculator": {
             "Type": "Task",
             "Resource": "${NetValueCalculatorFunctionArn}",
+            "ResultPath": "$.net_value_output",
+            "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error_info", "Next": "LogItemFailure"}],
             "Next": "TrendSignalTool"
           },
           "TrendSignalTool": {
             "Type": "Task",
             "Resource": "${TrendSignalToolFunctionArn}",
+            "ResultPath": "$.trend_output",
+            "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error_info", "Next": "LogItemFailure"}],
+            "Next": "BuildEvidence"
+          },
+          "BuildEvidence": {
+            "Type": "Task",
+            "Resource": "${BuildEvidenceFunctionArn}",
+            "Parameters": {
+              "farmer_context.$": "$.farmer",
+              "run_date.$": "$.run_date",
+              "price_observations.$": "$.market_data.observations",
+              "net_values.$": "$.net_value_output.net_values",
+              "trends.$": "$.trend_output.trends"
+            },
+            "ResultPath": "$.evidence_output",
+            "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error_info", "Next": "LogItemFailure"}],
             "Next": "SufficiencyGate"
           },
           "SufficiencyGate": {
             "Type": "Task",
             "Resource": "${SufficiencyGateFunctionArn}",
-            "Next": "IsSufficient"
+            "Parameters": {
+              "evidence.$": "$.evidence_output.evidence"
+            },
+            "ResultPath": "$.gate_output",
+            "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error_info", "Next": "LogItemFailure"}],
+            "Next": "IsSufficientChoice"
           },
-          "IsSufficient": {
+          "IsSufficientChoice": {
             "Type": "Choice",
             "Choices": [
               {
-                "Variable": "$.is_sufficient",
+                "Variable": "$.gate_output.is_sufficient",
                 "BooleanEquals": true,
                 "Next": "TimingDispatchAgent"
               }
             ],
-            "Default": "EndProcessor"
+            "Default": "SkipDispatch"
+          },
+          "SkipDispatch": {
+            "Type": "Pass",
+            "Result": {
+              "action": "SKIPPED_INSUFFICIENT_EVIDENCE",
+              "reasoning": "Gate evaluation failed."
+            },
+            "ResultPath": "$.dispatch_result",
+            "Next": "RecommendationLogger"
           },
           "TimingDispatchAgent": {
             "Type": "Task",
             "Resource": "${TimingDispatchAgentFunctionArn}",
-            "Next": "ShouldContact"
+            "Parameters": {
+              "is_sufficient.$": "$.gate_output.is_sufficient",
+              "evidence.$": "$.evidence_output.evidence"
+            },
+            "ResultPath": "$.dispatch_result",
+            "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error_info", "Next": "LogItemFailure"}],
+            "Next": "RecommendationLogger"
           },
-          "ShouldContact": {
-            "Type": "Choice",
-            "Choices": [
-              {
-                "Variable": "$.should_contact",
-                "BooleanEquals": true,
-                "Next": "VoiceGenerator"
-              }
-            ],
-            "Default": "EndProcessor"
-          },
-          "VoiceGenerator": {
+          "RecommendationLogger": {
             "Type": "Task",
-            "Resource": "${VoiceGeneratorFunctionArn}",
+            "Resource": "${RecommendationLoggerFunctionArn}",
+            "Parameters": {
+              "farmer.$": "$.farmer",
+              "run_date.$": "$.run_date",
+              "dispatch_result.$": "$.dispatch_result"
+            },
+            "ResultPath": "$.logger_output",
+            "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error_info", "Next": "LogItemFailure"}],
+            "Next": "EndProcessor"
+          },
+          "LogItemFailure": {
+            "Type": "Task",
+            "Resource": "${RecommendationLoggerFunctionArn}",
+            "Parameters": {
+              "farmer.$": "$.farmer",
+              "run_date.$": "$.run_date",
+              "dispatch_result": {
+                "action": "PIPELINE_ERROR",
+                "reasoning": "Unhandled exception in Step Functions execution."
+              }
+            },
+            "ResultPath": "$.logger_output",
             "Next": "EndProcessor"
           },
           "EndProcessor": {
@@ -68,6 +137,17 @@
           }
         }
       },
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error_info",
+          "Next": "GlobalFailure"
+        }
+      ],
+      "End": true
+    },
+    "GlobalFailure": {
+      "Type": "Pass",
       "End": true
     }
   }
