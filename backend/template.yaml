@@ -128,28 +128,7 @@ Resources:
             - Effect: Allow
               Action:
                 - bedrock:InvokeModel
-              Resource: 
-                - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-4-6'
-              Condition:
-                StringEquals:
-                  aws:RequestedRegion: !Ref AWS::Region
-            - Effect: Allow
-              Action:
-                - bedrock:InvokeModel
-              Resource: 
-                - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/anthropic.claude-sonnet-4-6'
-              Condition:
-                StringEquals:
-                  aws:RequestedRegion: !Ref AWS::Region
-                  bedrock:InferenceProfileArn: !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-4-6'
-            - Effect: Allow
-              Action:
-                - bedrock:InvokeModel
-              Resource: 
-                - 'arn:aws:bedrock:::foundation-model/anthropic.claude-sonnet-4-6'
-              Condition:
-                StringEquals:
-                  bedrock:InferenceProfileArn: !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-4-6'
+              Resource: "*"
   RecommendationLoggerFunction:
     Type: AWS::Serverless::Function
     Properties:
