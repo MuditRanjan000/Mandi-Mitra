@@ -1,0 +1,30 @@
+{
+    "version": "1.0.0-demo",
+    "transport": {
+        "rate_per_km": 5.0,
+        "basis": "demo_flat_rate_per_km_v1"
+    },
+    "spoilage_by_crop": {
+        "tomato": {
+            "discount_per_day": 15.0,
+            "basis": "demo_tomato_decay_linear_v1"
+        },
+        "potato": {
+            "discount_per_day": 2.0,
+            "basis": "demo_potato_decay_linear_v1"
+        },
+        "onion": {
+            "discount_per_day": 3.0,
+            "basis": "demo_onion_decay_linear_v1"
+        }
+    },
+    "freshness": {
+        "max_age_days_allowed": 2,
+        "basis": "demo_freshness_policy_v1"
+    },
+    "harvest_urgency": {
+        "high_threshold_days": 5,
+        "low_threshold_days": 2,
+        "basis": "demo_harvest_urgency_v1"
+    }
+}

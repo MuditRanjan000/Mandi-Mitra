@@ -105,6 +105,7 @@
             "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error_info", "Next": "LogItemFailure"}],
             "Next": "RecommendationLogger"
           },
+
           "RecommendationLogger": {
             "Type": "Task",
             "Resource": "${RecommendationLoggerFunctionArn}",

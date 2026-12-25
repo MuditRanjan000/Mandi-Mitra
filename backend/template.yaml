@@ -21,6 +21,17 @@ Globals:
         LOG_LEVEL: INFO
 
 Resources:
+  # S3 Buckets
+  AudioBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "mandi-mitra-audio-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+
   # DynamoDB Tables
   FarmerProfilesTable:
     Type: AWS::DynamoDB::Table
@@ -128,7 +139,28 @@ Resources:
             - Effect: Allow
               Action:
                 - bedrock:InvokeModel
-              Resource: "*"
+              Resource: 
+                - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-4-6'
+              Condition:
+                StringEquals:
+                  aws:RequestedRegion: !Ref AWS::Region
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: 
+                - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/anthropic.claude-sonnet-4-6'
+              Condition:
+                StringEquals:
+                  aws:RequestedRegion: !Ref AWS::Region
+                  bedrock:InferenceProfileArn: !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-4-6'
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: 
+                - 'arn:aws:bedrock:::foundation-model/anthropic.claude-sonnet-4-6'
+              Condition:
+                StringEquals:
+                  bedrock:InferenceProfileArn: !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-4-6'
   RecommendationLoggerFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -137,6 +169,34 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref RecommendationLogTable
+
+  PhoneApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions.phone_api.app.lambda_handler
+      Timeout: 120
+      FunctionUrlConfig:
+        AuthType: NONE
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref FarmerProfilesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MandiPriceCacheTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/mandi-mitra-exotel-api-key'
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: "*"
+      Environment:
+        Variables:
+          AGMARKNET_API_KEY: !Ref AgmarknetApiKey
+          FARMER_PROFILES_TABLE: !Ref FarmerProfilesTable
 
   # Step Functions State Machine
   PipelineStateMachine:
@@ -182,3 +242,6 @@ Outputs:
   PipelineStateMachineArn:
     Description: "ARN of the Pipeline State Machine"
     Value: !Ref PipelineStateMachine
+  PhoneApiUrl:
+    Description: "Phone API Function URL"
+    Value: !GetAtt PhoneApiFunctionUrl.FunctionUrl

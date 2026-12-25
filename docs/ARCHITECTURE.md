@@ -30,15 +30,26 @@ graph TD
 
     subgraph Reasoning Layer
         Gate -->|is_sufficient| TDA[TimingDispatchAgent]
-        TDA -->|Strict JSON Schema| Bedrock[Bedrock: global.anthropic.claude-sonnet-4-6]
+        TDA -->|Strict JSON Schema| Bedrock[Bedrock: zai.glm-4.7-flash]
         Bedrock --> Validator[RecommendationValidator]
         Validator -->|Validated Recommendation| Action[Action/No Action]
+    end
+    
+    subgraph Localization & Delivery
+        Action -->|Language-Neutral Decision| Localizer[Presentation Localizer]
+        Localizer -->|Hindi / Indian English| Polly[Amazon Polly]
+        Localizer -->|Planned: Marathi, etc.| RegionalTTS[Regional TTS Adapter]
     end
     
     MarketDataTool --> Input
 ```
 
 Note: While low-temperature inference is used for the LLM to reduce variability, Bedrock remains probabilistic. Determinism is enforced by the surrounding validation and evidence-processing layers (e.g., `RecommendationValidator`), not by the model itself.
+
+### Regional Language Architecture (Planned)
+The decision logic is completely separated from the presentation language. The deterministic engine calculates net value and trends, and the `TimingDispatchAgent` generates language-neutral conceptual reasons (e.g., `SELL_TODAY`).
+- Currently, **Hindi** and **Indian English** presentation layers are verified using **Amazon Polly**.
+- For regional languages (Marathi, Punjabi, Bengali, etc.), a **Regional TTS Adapter** will be introduced post-hackathon to route synthesized speech to specialized external providers, without duplicating the underlying business logic.
 
 ### `NetValueCalculator`
 The canonical location for net realizable value estimates.

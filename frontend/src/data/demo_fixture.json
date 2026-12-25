@@ -1,0 +1,109 @@
+{
+  "recommendations": [
+    {
+      "farmer_id": "demo_farmer_hindi",
+      "crop": "Onion",
+      "run_date": "2026-09-19",
+      "action": "SELL_TODAY",
+      "timestamp": "2026-09-19T18:29:51.095386+00:00",
+      "is_sufficient": true,
+      "recommendation": {
+        "action": "SELL_TODAY",
+        "reason_short": "High urgency and rising prices at Pimpalgaon Baswant make it the best option.",
+        "reason_detailed": "The evidence shows a high harvest urgency for Onion. The best candidate market, Pimpalgaon Baswant, has a modal price of 4400.0 and a rising trend, with a net estimate of 4310.0 after accounting for transport and spoilage costs.",
+        "voice_message": "आप अपनी प्याज की फसल आज पिंपलगांव बसवंत मंडी में बेचें। वहां भाव 4400 तक बढ़ रहा है और आपको अच्छा मुनाफा मिलेगा।",
+        "confidence": 0.95,
+        "language": "Hindi"
+      },
+      "evidence": {
+        "candidate_mandi": "Pimpalgaon Baswant",
+        "benchmark_mandis": [
+          "Nashik",
+          "Manmad",
+          "Yeola",
+          "Chandwad"
+        ],
+        "trend": "RISING",
+        "net_value_estimate": 4310.0
+      },
+      "audio": {
+        "url": "/audio/hindi-recommendation.mp3",
+        "status": "GENERATED",
+        "language": "hi-IN",
+        "voice_id": "EXAVITQu4vr4xnSDxMaL",
+        "provider": "ELEVENLABS",
+        "transcript": "आप अपनी प्याज की फसल आज पिंपलगांव बसवंत मंडी में बेचें। वहां भाव 4400 तक बढ़ रहा है और आपको अच्छा मुनाफा मिलेगा।"
+      }
+    },
+    {
+      "farmer_id": "demo_farmer_003",
+      "crop": "Onion",
+      "run_date": "2026-09-19",
+      "action": "SELL_TODAY",
+      "timestamp": "2026-09-19T18:29:59.096776+00:00",
+      "is_sufficient": true,
+      "recommendation": {
+        "action": "SELL_TODAY",
+        "reason_short": "High urgency and rising prices at Pimpalgaon Baswant make it the optimal choice.",
+        "reason_detailed": "The evidence shows a high harvest urgency for Onion. Pimpalgaon Baswant offers the highest modal price of 4400 and a rising trend, which maximizes your returns given the urgency.",
+        "voice_message": "Please sell your onion at Pimpalgaon Baswant mandi today. The price is rising to 4400, which will give you a good profit.",
+        "confidence": 0.95,
+        "language": "English"
+      },
+      "evidence": {
+        "candidate_mandi": "Pimpalgaon Baswant",
+        "benchmark_mandis": [
+          "Nashik",
+          "Manmad",
+          "Yeola",
+          "Chandwad"
+        ],
+        "trend": "RISING",
+        "net_value_estimate": 4310.0
+      },
+      "audio": {
+        "url": "/audio/english-recommendation.mp3",
+        "status": "GENERATED",
+        "language": "en-IN",
+        "voice_id": "EXAVITQu4vr4xnSDxMaL",
+        "provider": "ELEVENLABS",
+        "transcript": "Please sell your onion at Pimpalgaon Baswant mandi today. The price is rising to 4400, which will give you a good profit."
+      }
+    },
+    {
+      "farmer_id": "demo_farmer_marathi",
+      "crop": "Onion",
+      "run_date": "2026-09-19",
+      "action": "SELL_TODAY",
+      "timestamp": "2026-09-19T18:29:51.095386+00:00",
+      "is_sufficient": true,
+      "recommendation": {
+        "action": "SELL_TODAY",
+        "reason_short": "High urgency and rising prices at Pimpalgaon Baswant make it the best option.",
+        "reason_detailed": "The evidence shows a high harvest urgency for Onion. The best candidate market, Pimpalgaon Baswant, has a modal price of 4400.0 and a rising trend, with a net estimate of 4310.0 after accounting for transport and spoilage costs.",
+        "voice_message": "तुम्ही तुमचा कांदा आज पिंपळगाव बसवंत बाजार समितीत विका. तिथे भाव 4400 पर्यंत वाढत आहे आणि तुम्हाला चांगला नफा मिळेल.",
+        "confidence": 0.95,
+        "language": "Marathi"
+      },
+      "evidence": {
+        "candidate_mandi": "Pimpalgaon Baswant",
+        "benchmark_mandis": [
+          "Nashik",
+          "Manmad",
+          "Yeola",
+          "Chandwad"
+        ],
+        "trend": "RISING",
+        "net_value_estimate": 4310.0
+      },
+      "audio": {
+        "url": "/audio/marathi-recommendation.wav",
+        "status": "GENERATED",
+        "language": "mr-IN",
+        "voice_id": "shubh",
+        "provider": "SARVAM",
+        "transcript": "तुम्ही तुमचा कांदा आज पिंपळगाव बसवंत बाजार समितीत विका. तिथे भाव 4400 पर्यंत वाढत आहे आणि तुम्हाला चांगला नफा मिळेल."
+      }
+    }
+  ]
+}

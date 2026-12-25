@@ -1,0 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
+
+:root {
+  --color-primary: #1e3a2b; /* Deep green */
+  --color-bg: #f9f8f4; /* Warm off-white */
+  --color-text: #2a2c2a; /* Charcoal */
+  --color-accent: #f28b3a; /* Saffron accent */
+  --color-surface: #ffffff;
+  --color-success: #28a745;
+  --color-warning: #ffc107;
+  --color-danger: #dc3545;
+  --color-border: #e2dfd3;
+  --font-family: 'Outfit', 'Noto Sans Devanagari', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  max-width: 600px; /* Mobile first, capped width for desktop */
+  margin: 0 auto;
+  min-height: 100vh;
+  background-color: var(--color-bg);
+  box-shadow: 0 0 20px rgba(0,0,0,0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.logo-area {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.logo-icon {
+  font-size: 1.5rem;
+}
+
+.logo-text {
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--color-primary);
+}
+
+.lang-switcher {
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 0.4rem 0.8rem;
+  font-family: var(--font-family);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--color-text);
+  transition: all 0.2s;
+}
+
+.lang-switcher:hover {
+  background-color: #f0eee5;
+}
+
+.main-content {
+  flex: 1;
+  padding: 1rem;
+}
+
+.technical-toggle-container {
+  padding: 1rem;
+  text-align: center;
+  margin-top: 2rem;
+  border-top: 1px dashed var(--color-border);
+}
+
+.technical-toggle-btn {
+  background: none;
+  border: none;
+  color: #666;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-family);
+  font-size: 0.9rem;
+}
+
+.technical-toggle-btn:hover {
+  color: var(--color-text);
+}
+
+.technical-section {
+  padding: 1rem;
+  background-color: #f1f0e9;
+  border-top: 1px solid var(--color-border);
+}
+
+.test-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--color-surface);
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+}
+
+.test-btn {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  background: white;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: var(--font-family);
+}
+
+.test-btn.active {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+.app-footer {
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #666;
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}

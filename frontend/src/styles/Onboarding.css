@@ -1,0 +1,119 @@
+.onboarding-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 2rem 1rem;
+  background: linear-gradient(135deg, var(--color-bg) 0%, #e8e6d9 100%);
+}
+
+.onboarding-content {
+  max-width: 400px;
+  width: 100%;
+}
+
+.onboarding-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin-bottom: 0.5rem;
+  line-height: 1.2;
+}
+
+.onboarding-subtitle {
+  font-size: 1.2rem;
+  color: #555;
+  margin-bottom: 2rem;
+}
+
+.language-card {
+  background: var(--color-surface);
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+}
+
+.language-card h2 {
+  font-size: 1.3rem;
+  margin-bottom: 1.5rem;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.language-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.lang-btn {
+  font-family: var(--font-family);
+  font-size: 1.5rem;
+  font-weight: 600;
+  padding: 1rem;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s ease;
+  min-height: 64px; /* Very large touch target */
+}
+
+.primary-lang {
+  background-color: var(--color-primary);
+  color: white;
+}
+
+.primary-lang:hover {
+  background-color: #152b1f;
+  transform: translateY(-2px);
+}
+
+.secondary-lang {
+  background-color: #f1f0e9;
+  color: var(--color-text);
+  border: 2px solid var(--color-border);
+}
+
+.secondary-lang:hover {
+  background-color: #e2dfd3;
+}
+
+.planned-languages {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.planned-languages h3 {
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 1rem;
+  text-align: center;
+  font-weight: 500;
+}
+
+.regional-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.regional-grid span {
+  font-size: 0.9rem;
+  color: #888;
+  background: #f9f8f4;
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  border: 1px solid #e2dfd3;
+}
+
+.architecture-note {
+  font-size: 0.8rem;
+  color: #888;
+  text-align: center;
+  line-height: 1.4;
+}

@@ -10,7 +10,7 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 PROMPT_PATH = os.path.join(os.path.dirname(__file__), '..', '..', 'prompts', 'timing_dispatch_v1.txt')
-with open(PROMPT_PATH, 'r') as f:
+with open(PROMPT_PATH, 'r', encoding='utf-8') as f:
     SYSTEM_PROMPT = f.read()
 
 # Configurable settings
